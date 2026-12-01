@@ -1,0 +1,9 @@
+* { box-sizing: border-box; }
+body { margin: 0; font-family: system-ui, sans-serif; background: #0d1117; color: #e6edf3; display: flex; justify-content: center; }
+#app { width: min(96vw, 680px); padding: 16px; display: flex; flex-direction: column; align-items: center; gap: 12px; }
+header { text-align: center; }
+h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.1em; }
+#seed-label { color: #8b949e; font-size: 0.85rem; margin: 4px 0 0; }
+canvas { width: 100%; height: auto; background: #161b22; border: 1px solid #30363d; border-radius: 8px; touch-action: none; }
+#hud { display: flex; gap: 16px; align-items: center; font-variant-numeric: tabular-nums; }
+button { background: #238636; color: #fff; border: 0; padding: 8px 14px; border-radius: 6px; cursor: pointer; }
