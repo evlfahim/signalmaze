@@ -127,3 +127,28 @@ test('step rejects invalid direction and finished game', () => {
   g.status = 'won';
   assert.equal(step(g, 'e', 0).reason, 'finished');
 });
+
+import { todaySeed, resolveSeed } from '../src/engine.js';
+
+test("today's seed is stable for a given date", () => {
+  const d = new Date(2026, 11, 1); // local date
+  assert.equal(todaySeed(d), '2026-12-01');
+  assert.equal(todaySeed(d), todaySeed(new Date(2026, 11, 1)));
+});
+
+test('resolveSeed uses ?seed= override when present', () => {
+  assert.equal(resolveSeed('custom-seed', new Date(2026, 11, 1)), 'custom-seed');
+});
+
+test('resolveSeed falls back to today date string', () => {
+  const d = new Date(2026, 11, 1);
+  assert.equal(resolveSeed(null, d), '2026-12-01');
+  assert.equal(resolveSeed('', d), '2026-12-01');
+  assert.equal(resolveSeed('   ', d), '2026-12-01');
+});
+
+test('createGame with today seed is deterministic', () => {
+  const a = createGame(todaySeed(new Date(2026, 11, 1)));
+  const b = createGame(todaySeed(new Date(2026, 11, 1)));
+  assert.deepEqual(a.grid, b.grid);
+});

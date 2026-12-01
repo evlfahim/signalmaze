@@ -197,3 +197,18 @@ export function solvePath(game, t = 0) {
   }
   return null;
 }
+
+// --- Daily seed logic ---
+// Default seed is the local date string (YYYY-MM-DD). ?seed= overrides it.
+
+export function todaySeed(date = new Date()) {
+  const y = date.getFullYear();
+  const m = String(date.getMonth() + 1).padStart(2, '0');
+  const d = String(date.getDate()).padStart(2, '0');
+  return `${y}-${m}-${d}`;
+}
+
+export function resolveSeed(param, date = new Date()) {
+  if (param && String(param).trim()) return String(param).trim();
+  return todaySeed(date);
+}

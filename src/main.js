@@ -1,8 +1,8 @@
 // SignalMaze UI shell — thin canvas renderer over the engine.
-import { createGame, step, interferenceAt, zoneActive, wallOpen, blockedCells } from './engine.js';
+import { createGame, step, interferenceAt, zoneActive, wallOpen, blockedCells, resolveSeed } from './engine.js';
 
 const params = new URLSearchParams(location.search);
-const seed = params.get('seed') ?? new Date().toISOString().slice(0, 10);
+const seed = resolveSeed(params.get('seed'));
 const game = createGame(seed);
 
 const label = document.getElementById('seed-label');
