@@ -57,6 +57,7 @@ function spawnConfetti() {
     size: 4 + Math.random() * 5, color: colors[Math.floor(Math.random() * colors.length)],
     rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
   }));
+  requestAnimationFrame(drawConfetti);
 }
 function drawConfetti() {
   if (!confettiCtx || !confetti.length) return;
