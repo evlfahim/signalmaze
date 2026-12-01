@@ -29,8 +29,12 @@ Or just open `index.html` in a browser (some browsers restrict ES modules over `
 ## Development
 
 ```sh
-npm test   # node --test tests/*.test.js
+npm test          # unit tests (node --test tests/*.test.js)
+npm run test:e2e  # browser smoke test (Playwright; needs `npx playwright install chromium` once)
+npm run test:all  # both
 ```
+
+The e2e smoke test (`scripts/browser-check.mjs`) serves the app locally, loads it in headless Chromium, and verifies: canvas renders, the share button copies the `?seed=` URL, the maze is solvable via keyboard input, the win overlay appears, and confetti draws.
 
 ## Wrapping the engine as a plugin
 

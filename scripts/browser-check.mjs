@@ -63,6 +63,14 @@ const confettiDrawn = await page.evaluate(() => new Promise(res => {
 console.log('win overlay:', overlayShown, '| stats:', winStats, '| confetti px:', confettiDrawn);
 
 console.log('errors:', errors.length ? errors : 'none');
+const failures = [];
+if (errors.length) failures.push('page errors: ' + errors.join('; '));
+if (!render.nonBg) failures.push('canvas rendered nothing');
+if (!clip || !clip.includes('seed=smoke-test')) failures.push('clipboard missing seed URL: ' + clip);
+if (!overlayShown) failures.push('win overlay not shown');
+if (!confettiDrawn) failures.push('confetti not drawn');
 await browser.close();
 server.kill();
-process.exit(errors.length || !overlayShown || !render.nonBg ? 1 : 0);
+if (failures.length) { console.error('SMOKE FAIL:', failures.join(' | ')); process.exit(1); }
+console.log('SMOKE PASS');
+process.exit(0);
