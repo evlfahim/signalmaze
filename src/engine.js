@@ -75,7 +75,104 @@ export function step(game, dir) {
   return game;
 }
 
+// --- Interference zones ---
+// Zones are seeded from the game RNG (after maze gen) so they are stable per seed.
+// Each zone is either 'block' (cells inside are blocked while active) or
+// 'shift' (walls inside the rect are toggled while active).
+// A zone is active when ((t + phase) % period) < period * duty.
+
+export function generateZones(game, count = 3) {
+  const rng = mulberry32(hashSeed(game.seed + ':zones'));
+  const zones = [];
+  const size = game.size;
+  for (let i = 0; i < count; i++) {
+    const w = 2 + Math.floor(rng() * 3);
+    const h = 2 + Math.floor(rng() * 3);
+    const x = 1 + Math.floor(rng() * (size - w - 2));
+    const y = 1 + Math.floor(rng() * (size - h - 2));
+    const type = rng() < 0.5 ? 'block' : 'shift';
+    const period = 6 + Math.floor(rng() * 8); // seconds
+    const phase = Math.floor(rng() * period);
+    const duty = 0.5;
+    const zone = { x, y, w, h, type, period, phase, duty };
+    if (type === 'shift') {
+      const wx = x + Math.floor(rng() * w);
+      const wy = y + Math.floor(rng() * h);
+      const wd = ['n', 'e', 's', 'w'][Math.floor(rng() * 4)];
+      zone.wallKey = wx + ',' + wy + ',' + wd;
+    }
+    zones.push(zone);
+  }
+  return zones;
+}
+
+export function zoneActive(zone, t) {
+  const local = ((t + zone.phase) % zone.period + zone.period) % zone.period;
+  return local < zone.period * zone.duty;
+}
+
 export function interferenceAt(game, t) {
-  // interference zones implemented in step 3
-  return [];
+  if (!game.zones) game.zones = generateZones(game);
+  return game.zones.filter(z => zoneActive(z, t));
+}
+
+export function blockedCells(game, t) {
+  const blocked = new Set();
+  for (const z of interferenceAt(game, t)) {
+    if (z.type !== 'block') continue;
+    for (let y = z.y; y < z.y + z.h; y++) {
+      for (let x = z.x; x < z.x + z.w; x++) blocked.add(x + ',' + y);
+    }
+  }
+  return blocked;
+}
+
+// Wall key: 'x,y,dir' where dir is one of n/e/s/w (wall on that side of cell).
+export function shiftedWalls(game, t) {
+  const shifted = new Set();
+  for (const z of interferenceAt(game, t)) {
+    if (z.type !== 'shift') continue;
+    shifted.add(z.wallKey);
+  }
+  return shifted;
+}
+
+// Effective wall state for a cell at time t (shift zones toggle walls).
+export function wallOpen(game, x, y, dir, t) {
+  const cell = game.grid[y][x];
+  const key = x + ',' + y + ',' + dir;
+  const base = !cell[dir];
+  const shifted = shiftedWalls(game, t).has(key);
+  return shifted ? !base : base;
+}
+
+// BFS path from player to exit, honoring interference at time t.
+export function solvePath(game, t = 0) {
+  const blocked = blockedCells(game, t);
+  const start = { x: game.player.x, y: game.player.y };
+  const exit = game.exit;
+  const seen = new Set([start.x + ',' + start.y]);
+  const q = [{ x: start.x, y: start.y, path: [{ x: start.x, y: start.y }] }];
+  while (q.length) {
+    const cur = q.shift();
+    if (cur.x === exit.x && cur.y === exit.y) return cur.path;
+    const cell = game.grid[cur.y][cur.x];
+    const dirs = [];
+    if (wallOpen(game, cur.x, cur.y, 'n', t)) dirs.push([cur.x, cur.y - 1]);
+    if (wallOpen(game, cur.x, cur.y, 'e', t)) dirs.push([cur.x + 1, cur.y]);
+    if (wallOpen(game, cur.x, cur.y, 's', t)) dirs.push([cur.x, cur.y + 1]);
+    if (wallOpen(game, cur.x, cur.y, 'w', t)) dirs.push([cur.x - 1, cur.y]);
+    for (const [nx, ny] of dirs) {
+      if (nx < 0 || ny < 0 || nx >= game.size || ny >= game.size) continue;
+      const k = nx + ',' + ny;
+      if (seen.has(k) || blocked.has(k)) continue;
+      // also require the neighbor's opposite wall open
+      const opp = { n: 's', e: 'w', s: 'n', w: 'e' };
+      const dir = nx === cur.x + 1 ? 'e' : nx === cur.x - 1 ? 'w' : ny === cur.y + 1 ? 's' : 'n';
+      if (!wallOpen(game, nx, ny, opp[dir], t)) continue;
+      seen.add(k);
+      q.push({ x: nx, y: ny, path: [...cur.path, { x: nx, y: ny }] });
+    }
+  }
+  return null;
 }

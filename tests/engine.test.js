@@ -51,3 +51,36 @@ test('maze has a connected path from start to exit (BFS)', () => {
   }
   assert.fail('exit unreachable');
 });
+
+import { interferenceAt, blockedCells, solvePath, zoneActive } from '../src/engine.js';
+
+test('interference zones are seeded and stable', () => {
+  const a = createGame('2026-12-01');
+  const b = createGame('2026-12-01');
+  const za = interferenceAt(a, 0);
+  const zb = interferenceAt(b, 0);
+  assert.deepEqual(a.zones, b.zones);
+  assert.deepEqual(za, zb);
+});
+
+test('interference changes the solvable path over time', () => {
+  const g = createGame('2026-12-01', { size: 15 });
+  const paths = new Set();
+  for (let t = 0; t < 20; t += 0.5) {
+    const p = solvePath(g, t);
+    paths.add(p ? p.map(c => c.x + ',' + c.y).join('|') : 'null');
+  }
+  assert.ok(paths.size > 1, 'expected interference to change the path over time');
+});
+
+test('blocked cells are inside block zones', () => {
+  const g = createGame('2026-12-01', { size: 15 });
+  for (let t = 0; t < 20; t += 0.5) {
+    const blocked = blockedCells(g, t);
+    for (const key of blocked) {
+      const [x, y] = key.split(',').map(Number);
+      const inZone = g.zones.some(z => z.type === 'block' && zoneActive(z, t) && x >= z.x && x < z.x + z.w && y >= z.y && y < z.y + z.h);
+      assert.ok(inZone);
+    }
+  }
+});
