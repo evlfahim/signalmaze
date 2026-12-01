@@ -1,5 +1,6 @@
 // SignalMaze core engine — dependency-free, renderer-agnostic.
-// API: createGame(seed), step(game, dir), interferenceAt(game, t)
+// API: createGame(seed), step(game, dir, t), interferenceAt(game, t)
+// NOTE: all time arguments (t) are in SECONDS, not milliseconds.
 
 export function mulberry32(seed) {
   let a = seed >>> 0;

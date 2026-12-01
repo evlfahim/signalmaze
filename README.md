@@ -45,11 +45,13 @@ import {
 
 const seed = resolveSeed(new URLSearchParams(location.search).get('seed'));
 const game = createGame(seed);
+const startTime = performance.now();
 
-// advance the game
-step(game, 'right', performance.now());
+// advance the game — t is in SECONDS (e.g. (performance.now() - startTime) / 1000)
+const t = (performance.now() - startTime) / 1000;
+step(game, 'right', t);
 
-// inspect interference at time t (ms)
+// inspect interference at time t (seconds)
 const activeZones = interferenceAt(game, t);
 const blocked = blockedCells(game, t);
 const shifted = shiftedWalls(game, t);
@@ -61,9 +63,9 @@ const path = solvePath(game, t);
 Key API:
 
 - `createGame(seed, opts?)` — build a game (maze + zones) from a seed string.
-- `step(game, dir, t)` — move the player; returns the result and updates trail/steps/win state.
-- `interferenceAt(game, t)` — zones active at time `t`; use `blockedCells(game, t)` and `shiftedWalls(game, t)` for the resulting blocked cells and toggled walls.
-- `solvePath(game, t)` — BFS solution path honoring interference (or `null` if blocked).
+- `step(game, dir, t)` — move the player; `t` is in **seconds** (e.g. `(performance.now() - startTime) / 1000`); returns the result and updates trail/steps/win state.
+- `interferenceAt(game, t)` — zones active at time `t` (**seconds**); use `blockedCells(game, t)` and `shiftedWalls(game, t)` for the resulting blocked cells and toggled walls.
+- `solvePath(game, t)` — BFS solution path honoring interference at `t` (**seconds**), or `null` if the exit is blocked at that time.
 - `todaySeed()` / `resolveSeed(param)` — daily seed logic with `?seed=` override.
 - `formatTime(ms)` / `bestTimeKey(seed)` — scoring helpers.
 - `shareUrl(seed, base)` — shareable URL with the seed encoded.
