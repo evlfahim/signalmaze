@@ -33,4 +33,4 @@ Core logic (maze generation, interference, pathfinding) lives in a dependency-fr
 - [x] 6. Add daily seed logic: seed from date string by default, allow ?seed= override; test that today's seed is stable
 - [x] 7. Add scoring: steps, timer, best time in localStorage, win state with confetti/overlay
 - [x] 8. Add share link: copy URL with seed to clipboard; verify link reloads the same maze
-- [ ] 9. Write README: how to run (python -m http.server), how to play, and how to wrap the engine as a plugin (import engine.js, swap renderer)
+- [x] 9. Write README: how to run (python -m http.server), how to play, and how to wrap the engine as a plugin (import engine.js, swap renderer)
