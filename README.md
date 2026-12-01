@@ -2,9 +2,34 @@
 
 A browser maze where signal interference zones scramble walls and paths each day, forcing the player to reroute from a daily seed.
 
+![SignalMaze desktop](docs/screenshots/desktop.png)
+
 Same seed = same maze for everyone. By default the seed is today's date, so everyone gets the same maze each day; you can override it with `?seed=`.
 
-## How to run
+## Why SignalMaze?
+
+| | Astray | Maze-game (richenyunqi) | maze-game (knightyun) | maze (pblinux) | **SignalMaze** |
+|---|---|---|---|---|---|
+| Daily seeded maze | – | – | – | – | ✅ |
+| Interference zones (timed block/shift) | – | – | – | – | ✅ |
+| Single-page web app, no install | ✅ | ✅ | ✅ | ✅ | ✅ |
+| Full game loop (steps, timer, best time, win state) | – | – | – | – | ✅ |
+| Shareable daily seed link | – | – | – | – | ✅ |
+| Plugin-ready engine (dependency-free core) | – | – | – | – | ✅ |
+
+## Features
+
+- **Daily seeded generation** — same seed = same maze for everyone; seed from the date by default, `?seed=` override.
+- **Interference zones** — seeded zones that appear on a timer: red **block** zones temporarily block cells; purple **shift** zones toggle a wall, moving paths.
+- **Controls** — arrow keys / WASD, touch swipe, or click/tap a direction; path trail and step counter.
+- **Scoring** — timer, best time per seed in `localStorage`, win overlay with confetti and a "New best!" badge.
+- **Share link** — copy a URL with `?seed=`; opening it reloads the same maze.
+- **Plugin-ready core** — all logic in a dependency-free `src/engine.js`; the browser UI is a thin shell.
+- **Responsive canvas** — no build step, no dependencies.
+
+![SignalMaze mobile](docs/screenshots/mobile.png)
+
+## Install and run
 
 No build step, no dependencies. Any static server works:
 
@@ -19,14 +44,11 @@ Or just open `index.html` in a browser (some browsers restrict ES modules over `
 
 - Reach the exit (bottom-right) from the start (top-left).
 - Move with **arrow keys / WASD**, **touch swipe**, or **click/tap a direction**.
-- **Interference zones** appear on a timer:
-  - **Block zones** (red) temporarily block cells — you cannot enter them while active.
-  - **Shift zones** (purple) toggle a wall while active — walls move, so paths change.
-- The HUD shows your step count, timer, active zone count, and your best time for this seed (stored in `localStorage`).
-- When you win, a confetti burst and overlay show your final time and steps, with a "New best!" badge if you beat your previous record.
-- Use **Share link** to copy a URL with `?seed=` — opening it reloads the same maze.
+- Watch the interference zones — they change on a timer, so a route that works now may not later.
+- The HUD shows steps, timer, active zone count, and your best time for this seed.
+- Use **Share link** to copy the URL with `?seed=`.
 
-## Development
+## Tests
 
 ```sh
 npm test          # unit tests (node --test tests/*.test.js)
@@ -36,7 +58,7 @@ npm run test:all  # both
 
 The e2e smoke test (`scripts/browser-check.mjs`) serves the app locally, loads it in headless Chromium, and verifies: canvas renders, the share button copies the `?seed=` URL, the maze is solvable via keyboard input, the win overlay appears, and confetti draws.
 
-## Wrapping the engine as a plugin
+## Becoming a plugin
 
 All game logic lives in a dependency-free engine module, `src/engine.js`. The browser UI (`src/main.js`) is a thin shell around it, so you can wrap the engine as a browser extension, a VS Code webview, or a Node CLI by importing the engine and swapping the renderer.
 
