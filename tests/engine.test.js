@@ -128,7 +128,7 @@ test('step rejects invalid direction and finished game', () => {
   assert.equal(step(g, 'e', 0).reason, 'finished');
 });
 
-import { todaySeed, resolveSeed } from '../src/engine.js';
+import { todaySeed, resolveSeed, shareUrl } from '../src/engine.js';
 
 test("today's seed is stable for a given date", () => {
   const d = new Date(2026, 11, 1); // local date
@@ -162,4 +162,15 @@ test('formatTime renders m:ss', () => {
 test('bestTimeKey is seed-scoped', () => {
   assert.equal(bestTimeKey('2026-12-01'), 'signalmaze:best:2026-12-01');
   assert.notEqual(bestTimeKey('a'), bestTimeKey('b'));
+});
+
+test('shareUrl builds a seed-bearing URL', () => {
+  assert.equal(shareUrl('2026-12-01', 'https://example.com/'), 'https://example.com/?seed=2026-12-01');
+  assert.equal(shareUrl('a b', 'https://example.com/?x=1'), 'https://example.com/?x=1&seed=a%20b');
+});
+
+test('share link round-trips through resolveSeed', () => {
+  const url = shareUrl('2026-12-01', 'https://example.com/index.html');
+  const params = new URLSearchParams(url.split('?')[1]);
+  assert.equal(resolveSeed(params.get('seed')), '2026-12-01');
 });

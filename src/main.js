@@ -1,5 +1,5 @@
 // SignalMaze UI shell — thin canvas renderer over the engine.
-import { createGame, step, interferenceAt, zoneActive, wallOpen, blockedCells, resolveSeed, formatTime, bestTimeKey } from './engine.js';
+import { createGame, step, interferenceAt, zoneActive, wallOpen, blockedCells, resolveSeed, formatTime, bestTimeKey, shareUrl } from './engine.js';
 
 const params = new URLSearchParams(location.search);
 const seed = resolveSeed(params.get('seed'));
@@ -17,6 +17,7 @@ const bestEl = document.getElementById('best');
 const overlay = document.getElementById('win-overlay');
 const winStats = document.getElementById('win-stats');
 const restartBtn = document.getElementById('restart');
+const shareBtn = document.getElementById('share');
 const confettiCanvas = document.getElementById('confetti');
 const confettiCtx = confettiCanvas ? confettiCanvas.getContext('2d') : null;
 
@@ -78,6 +79,26 @@ function restart() {
   location.reload();
 }
 if (restartBtn) restartBtn.addEventListener('click', restart);
+
+function shareLink() {
+  const url = shareUrl(game.seed, location.origin + location.pathname);
+  const done = () => {
+    if (shareBtn) { shareBtn.textContent = 'Copied!'; setTimeout(() => { shareBtn.textContent = 'Share link'; }, 1500); }
+  };
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    navigator.clipboard.writeText(url).then(done).catch(() => fallbackCopy(url, done));
+  } else {
+    fallbackCopy(url, done);
+  }
+}
+function fallbackCopy(text, done) {
+  const ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.opacity = '0';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); done(); } catch {}
+  document.body.removeChild(ta);
+}
+if (shareBtn) shareBtn.addEventListener('click', shareLink);
 
 const startTime = performance.now();
 let elapsed = 0;

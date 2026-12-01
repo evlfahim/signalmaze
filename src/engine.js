@@ -223,3 +223,10 @@ export function formatTime(ms) {
 export function bestTimeKey(seed) {
   return `signalmaze:best:${seed}`;
 }
+
+// --- Share link ---
+
+export function shareUrl(seed, base = '') {
+  const sep = base.includes('?') ? '&' : '?';
+  return `${base}${sep}seed=${encodeURIComponent(seed)}`;
+}
