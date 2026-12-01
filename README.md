@@ -62,14 +62,24 @@ const shifted = shiftedWalls(game, t);
 
 // find a solution honoring interference
 const path = solvePath(game, t);
+// path is an array of {x, y} cells, or `null` if the exit is unreachable at time t
+// (e.g. a block zone covers the exit or a wall shift seals the only route).
+// Always handle the null case — do not assume a path exists:
+if (path) {
+  // draw/follow the path
+} else {
+  // no solution right now — retry at a later t, or show "blocked"
+}
 ```
+
+> **Important:** `solvePath()` can return `null`. Interference zones are time-varying, so at some instants the exit is unreachable (blocked cells or shifted walls seal every route). Treat `null` as a valid result — retry at a later `t` or show a "blocked" state — never index into the result without checking.
 
 Key API:
 
 - `createGame(seed, opts?)` — build a game (maze + zones) from a seed string.
 - `step(game, dir, t)` — move the player; `t` is in **seconds** (e.g. `(performance.now() - startTime) / 1000`); returns the result and updates trail/steps/win state.
 - `interferenceAt(game, t)` — zones active at time `t` (**seconds**); use `blockedCells(game, t)` and `shiftedWalls(game, t)` for the resulting blocked cells and toggled walls.
-- `solvePath(game, t)` — BFS solution path honoring interference at `t` (**seconds**), or `null` if the exit is blocked at that time.
+- `solvePath(game, t)` — BFS solution path honoring interference at `t` (**seconds**). **Returns an array of `{x, y}` cells from the player to the exit, or `null` if the exit is unreachable at that time** (a block zone covers the exit, or a shift zone seals the only route). Always check for `null` before using the result — interference is time-varying, so a `null` at one instant usually becomes a path at another.
 - `todaySeed()` / `resolveSeed(param)` — daily seed logic with `?seed=` override.
 - `formatTime(ms)` / `bestTimeKey(seed)` — scoring helpers.
 - `shareUrl(seed, base)` — shareable URL with the seed encoded.

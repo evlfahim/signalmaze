@@ -169,6 +169,8 @@ export function wallOpen(game, x, y, dir, t) {
 }
 
 // BFS path from player to exit, honoring interference at time t.
+// Returns an array of {x, y} cells (player -> exit), or null if the exit is
+// unreachable at time t (blocked cells or shifted walls seal every route).
 export function solvePath(game, t = 0) {
   const blocked = blockedCells(game, t);
   const start = { x: game.player.x, y: game.player.y };

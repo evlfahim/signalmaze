@@ -37,4 +37,4 @@ Core logic (maze generation, interference, pathfinding) lives in a dependency-fr
 - [x] 10. Fix README example to pass seconds (or document ms) for step()/interferenceAt() and align the API
 - [x] 11. Run the app in a real browser and verify canvas render, confetti, share/clipboard, and win overlay
 - [x] 12. Add a small browser/e2e smoke test (e.g. Playwright or a headless check) for the UI shell
-- [ ] 13. Document solvePath null-return behavior more prominently in the README/API docs
+- [x] 13. Document solvePath null-return behavior more prominently in the README/API docs
