@@ -17,8 +17,17 @@
     <span id="steps">Steps: 0</span>
     <span id="timer">Time: 0:00</span>
     <span id="zones">Zones active: 0</span>
+    <span id="best">Best: —</span>
     <button id="share" type="button">Share link</button>
   </div>
+  <div id="win-overlay" role="dialog" aria-label="You won">
+    <div id="win-card">
+      <h2>You escaped!</h2>
+      <p id="win-stats"></p>
+      <button id="restart" type="button">Play again</button>
+    </div>
+  </div>
+  <canvas id="confetti" aria-hidden="true"></canvas>
 </main>
 <script type="module" src="src/main.js"></script>
 </body>

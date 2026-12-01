@@ -8,3 +8,10 @@ canvas { width: 100%; height: auto; background: #161b22; border: 1px solid #3036
 #hud { display: flex; gap: 16px; align-items: center; font-variant-numeric: tabular-nums; }
 button { background: #238636; color: #fff; border: 0; padding: 8px 14px; border-radius: 6px; cursor: pointer; }
 #zones { color: #c084fc; }
+#best { color: #fbbf24; }
+#win-overlay { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(13,17,23,0.7); z-index: 10; }
+#win-overlay.show { display: flex; }
+#win-card { background: #161b22; border: 1px solid #30363d; border-radius: 12px; padding: 28px 36px; text-align: center; }
+#win-card h2 { margin: 0 0 8px; color: #22c55e; }
+#win-stats { font-variant-numeric: tabular-nums; color: #e6edf3; margin: 0 0 16px; }
+#confetti { position: fixed; inset: 0; width: 100vw; height: 100vh; pointer-events: none; z-index: 9; }

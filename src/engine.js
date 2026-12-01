@@ -212,3 +212,14 @@ export function resolveSeed(param, date = new Date()) {
   if (param && String(param).trim()) return String(param).trim();
   return todaySeed(date);
 }
+
+// --- Scoring helpers ---
+
+export function formatTime(ms) {
+  const s = Math.floor(Math.max(0, ms) / 1000);
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+export function bestTimeKey(seed) {
+  return `signalmaze:best:${seed}`;
+}

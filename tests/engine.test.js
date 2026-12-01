@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { createGame, mulberry32, hashSeed } from '../src/engine.js';
+import { createGame, mulberry32, hashSeed, formatTime, bestTimeKey } from '../src/engine.js';
 
 test('createGame returns a game object with the seed', () => {
   const g = createGame('2025-01-01');
@@ -151,4 +151,15 @@ test('createGame with today seed is deterministic', () => {
   const a = createGame(todaySeed(new Date(2026, 11, 1)));
   const b = createGame(todaySeed(new Date(2026, 11, 1)));
   assert.deepEqual(a.grid, b.grid);
+});
+
+test('formatTime renders m:ss', () => {
+  assert.equal(formatTime(0), '0:00');
+  assert.equal(formatTime(61000), '1:01');
+  assert.equal(formatTime(-5), '0:00');
+});
+
+test('bestTimeKey is seed-scoped', () => {
+  assert.equal(bestTimeKey('2026-12-01'), 'signalmaze:best:2026-12-01');
+  assert.notEqual(bestTimeKey('a'), bestTimeKey('b'));
 });

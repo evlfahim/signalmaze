@@ -1,5 +1,5 @@
 // SignalMaze UI shell — thin canvas renderer over the engine.
-import { createGame, step, interferenceAt, zoneActive, wallOpen, blockedCells, resolveSeed } from './engine.js';
+import { createGame, step, interferenceAt, zoneActive, wallOpen, blockedCells, resolveSeed, formatTime, bestTimeKey } from './engine.js';
 
 const params = new URLSearchParams(location.search);
 const seed = resolveSeed(params.get('seed'));
@@ -13,14 +13,74 @@ const ctx = canvas.getContext('2d');
 const stepsEl = document.getElementById('steps');
 const timerEl = document.getElementById('timer');
 const zoneEl = document.getElementById('zones');
+const bestEl = document.getElementById('best');
+const overlay = document.getElementById('win-overlay');
+const winStats = document.getElementById('win-stats');
+const restartBtn = document.getElementById('restart');
+const confettiCanvas = document.getElementById('confetti');
+const confettiCtx = confettiCanvas ? confettiCanvas.getContext('2d') : null;
+
+function loadBest() {
+  try { const v = localStorage.getItem(bestTimeKey(game.seed)); return v ? Number(v) : null; } catch { return null; }
+}
+function saveBest(ms) {
+  try { localStorage.setItem(bestTimeKey(game.seed), String(ms)); } catch {}
+}
+let best = loadBest();
+let won = false;
+let confetti = [];
+
+function fmt(ms) { return formatTime(ms); }
+
+function showWin() {
+  if (won) return;
+  won = true;
+  const isRecord = best === null || elapsed < best;
+  if (isRecord) { best = elapsed; saveBest(elapsed); }
+  if (winStats) winStats.textContent = `${fmt(elapsed)} · ${game.steps} steps${isRecord ? ' · New best!' : ''}`;
+  if (overlay) overlay.classList.add('show');
+  spawnConfetti();
+}
+
+function spawnConfetti() {
+  if (!confettiCtx) return;
+  const dpr = window.devicePixelRatio || 1;
+  confettiCanvas.width = confettiCanvas.clientWidth * dpr;
+  confettiCanvas.height = confettiCanvas.clientHeight * dpr;
+  confettiCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const w = confettiCanvas.clientWidth, h = confettiCanvas.clientHeight;
+  const colors = ['#f59e0b', '#22c55e', '#3b82f6', '#a855f7', '#ef4444', '#facc15'];
+  confetti = Array.from({ length: 120 }, () => ({
+    x: Math.random() * w, y: -10 - Math.random() * h * 0.3,
+    vx: (Math.random() - 0.5) * 2, vy: 2 + Math.random() * 3,
+    size: 4 + Math.random() * 5, color: colors[Math.floor(Math.random() * colors.length)],
+    rot: Math.random() * Math.PI, vr: (Math.random() - 0.5) * 0.3,
+  }));
+}
+function drawConfetti() {
+  if (!confettiCtx || !confetti.length) return;
+  const w = confettiCanvas.clientWidth, h = confettiCanvas.clientHeight;
+  confettiCtx.clearRect(0, 0, w, h);
+  confetti = confetti.filter(p => p.y < h + 20);
+  for (const p of confetti) {
+    p.x += p.vx; p.y += p.vy; p.rot += p.vr;
+    confettiCtx.save();
+    confettiCtx.translate(p.x, p.y);
+    confettiCtx.rotate(p.rot);
+    confettiCtx.fillStyle = p.color;
+    confettiCtx.fillRect(-p.size / 2, -p.size / 2, p.size, p.size * 0.6);
+    confettiCtx.restore();
+  }
+  if (confetti.length) requestAnimationFrame(drawConfetti);
+}
+
+function restart() {
+  location.reload();
+}
+if (restartBtn) restartBtn.addEventListener('click', restart);
 
 const startTime = performance.now();
 let elapsed = 0;
-
-function fmtTime(ms) {
-  const s = Math.floor(ms / 1000);
-  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
-}
 
 // Crisp rendering on high-DPI displays.
 function fitCanvas() {
@@ -118,14 +178,18 @@ function render() {
 
   // HUD
   if (stepsEl) stepsEl.textContent = `Steps: ${game.steps}`;
-  if (timerEl) timerEl.textContent = `Time: ${fmtTime(elapsed)}`;
+  if (timerEl) timerEl.textContent = `Time: ${fmt(elapsed)}`;
   if (zoneEl) zoneEl.textContent = `Zones active: ${zones.length}`;
+  if (bestEl) bestEl.textContent = best !== null ? `Best: ${fmt(best)}` : 'Best: —';
 }
 
 function move(dir) {
   const t = (performance.now() - startTime) / 1000;
   const res = step(game, dir, t);
-  if (res.moved) render();
+  if (res.moved) {
+    if (game.status === 'won') showWin();
+    render();
+  }
 }
 
 const keyMap = { ArrowUp: 'n', w: 'n', W: 'n', ArrowDown: 's', s: 's', S: 's', ArrowLeft: 'w', a: 'w', A: 'w', ArrowRight: 'e', d: 'e', D: 'e' };
