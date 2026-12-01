@@ -7,3 +7,4 @@ h1 { margin: 0; font-size: 1.6rem; letter-spacing: 0.1em; }
 canvas { width: 100%; height: auto; background: #161b22; border: 1px solid #30363d; border-radius: 8px; touch-action: none; }
 #hud { display: flex; gap: 16px; align-items: center; font-variant-numeric: tabular-nums; }
 button { background: #238636; color: #fff; border: 0; padding: 8px 14px; border-radius: 6px; cursor: pointer; }
+#zones { color: #c084fc; }

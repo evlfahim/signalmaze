@@ -1,5 +1,5 @@
 // SignalMaze UI shell — thin canvas renderer over the engine.
-import { createGame, step } from './engine.js';
+import { createGame, step, interferenceAt, zoneActive, wallOpen, blockedCells } from './engine.js';
 
 const params = new URLSearchParams(location.search);
 const seed = params.get('seed') ?? new Date().toISOString().slice(0, 10);
@@ -12,6 +12,7 @@ const canvas = document.getElementById('game');
 const ctx = canvas.getContext('2d');
 const stepsEl = document.getElementById('steps');
 const timerEl = document.getElementById('timer');
+const zoneEl = document.getElementById('zones');
 
 const startTime = performance.now();
 let elapsed = 0;
@@ -21,39 +22,104 @@ function fmtTime(ms) {
   return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }
 
+// Crisp rendering on high-DPI displays.
+function fitCanvas() {
+  const dpr = window.devicePixelRatio || 1;
+  const cssSize = Math.min(canvas.clientWidth || 640, 640);
+  canvas.width = Math.round(cssSize * dpr);
+  canvas.height = Math.round(cssSize * dpr);
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+
 function render() {
+  const t = (performance.now() - startTime) / 1000;
   const size = game.size;
-  const cell = Math.floor(canvas.width / size);
+  const cssW = canvas.width / (window.devicePixelRatio || 1);
+  const cell = cssW / size;
+
+  // background
   ctx.fillStyle = '#161b22';
-  ctx.fillRect(0, 0, canvas.width, canvas.height);
-  // walls
+  ctx.fillRect(0, 0, cssW, cssW);
+
+  // interference zones (under walls)
+  const zones = interferenceAt(game, t);
+  const allZones = game.zones ?? interferenceAt(game, t);
+  // draw all zones faintly, active ones strongly
+  const zonesAll = game.zones || [];
+  for (const z of zonesAll) {
+    const active = zoneActive(z, t);
+    ctx.fillStyle = z.type === 'block'
+      ? (active ? 'rgba(239,68,68,0.28)' : 'rgba(239,68,68,0.08)')
+      : (active ? 'rgba(168,85,247,0.28)' : 'rgba(168,85,247,0.08)');
+    ctx.fillRect(z.x * cell, z.y * cell, z.w * cell, z.h * cell);
+    ctx.strokeStyle = z.type === 'block'
+      ? (active ? 'rgba(239,68,68,0.8)' : 'rgba(239,68,68,0.25)')
+      : (active ? 'rgba(168,85,247,0.8)' : 'rgba(168,85,247,0.25)');
+    ctx.lineWidth = 1;
+    ctx.setLineDash([4, 4]);
+    ctx.strokeRect(z.x * cell + 1, z.y * cell + 1, z.w * cell - 2, z.h * cell - 2);
+    ctx.setLineDash([]);
+  }
+
+  // walls (honoring shift zones)
   ctx.strokeStyle = '#3b82f6';
   ctx.lineWidth = 2;
+  ctx.lineCap = 'round';
   for (let y = 0; y < size; y++) {
     for (let x = 0; x < size; x++) {
-      const c = game.grid[y][x];
       const px = x * cell, py = y * cell;
-      if (c.n) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + cell, py); ctx.stroke(); }
-      if (c.w) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + cell); ctx.stroke(); }
-      if (c.s && y === size - 1) { ctx.beginPath(); ctx.moveTo(px, py + cell); ctx.lineTo(px + cell, py + cell); ctx.stroke(); }
-      if (c.e && x === size - 1) { ctx.beginPath(); ctx.moveTo(px + cell, py); ctx.lineTo(px + cell, py + cell); ctx.stroke(); }
+      if (!wallOpen(game, x, y, 'n', t)) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px + cell, py); ctx.stroke(); }
+      if (!wallOpen(game, x, y, 'w', t)) { ctx.beginPath(); ctx.moveTo(px, py); ctx.lineTo(px, py + cell); ctx.stroke(); }
+      if (y === size - 1 && !wallOpen(game, x, y, 's', t)) { ctx.beginPath(); ctx.moveTo(px, py + cell); ctx.lineTo(px + cell, py + cell); ctx.stroke(); }
+      if (x === size - 1 && !wallOpen(game, x, y, 'e', t)) { ctx.beginPath(); ctx.moveTo(px + cell, py); ctx.lineTo(px + cell, py + cell); ctx.stroke(); }
     }
   }
+  // draw interior south/east walls once (from neighbor's perspective)
+  for (let y = 0; y < size; y++) {
+    for (let x = 0; x < size; x++) {
+      const px = x * cell, py = y * cell;
+      if (y < size - 1 && !wallOpen(game, x, y, 's', t)) { ctx.beginPath(); ctx.moveTo(px, py + cell); ctx.lineTo(px + cell, py + cell); ctx.stroke(); }
+      if (x < size - 1 && !wallOpen(game, x, y, 'e', t)) { ctx.beginPath(); ctx.moveTo(px + cell, py); ctx.lineTo(px + cell, py + cell); ctx.stroke(); }
+    }
+  }
+
+  // blocked cells hatch
+  const blocked = blockedCells(game, t);
+  ctx.fillStyle = 'rgba(239,68,68,0.35)';
+  for (const key of blocked) {
+    const [bx, by] = key.split(',').map(Number);
+    ctx.fillRect(bx * cell + 2, by * cell + 2, cell - 4, cell - 4);
+  }
+
   // exit
   ctx.fillStyle = '#22c55e';
-  ctx.fillRect(game.exit.x * cell + 4, game.exit.y * cell + 4, cell - 8, cell - 8);
+  ctx.beginPath();
+  ctx.arc(game.exit.x * cell + cell / 2, game.exit.y * cell + cell / 2, cell / 3, 0, Math.PI * 2);
+  ctx.fill();
+
   // trail
   if (game.trail) {
-    ctx.fillStyle = 'rgba(251,191,36,0.5)';
-    for (const p of game.trail) ctx.fillRect(p.x * cell + cell / 2 - 2, p.y * cell + cell / 2 - 2, 4, 4);
+    ctx.fillStyle = 'rgba(251,191,36,0.55)';
+    for (const p of game.trail) {
+      ctx.beginPath();
+      ctx.arc(p.x * cell + cell / 2, p.y * cell + cell / 2, cell / 6, 0, Math.PI * 2);
+      ctx.fill();
+    }
   }
+
   // player
   ctx.fillStyle = '#f59e0b';
   ctx.beginPath();
   ctx.arc(game.player.x * cell + cell / 2, game.player.y * cell + cell / 2, cell / 3, 0, Math.PI * 2);
   ctx.fill();
+  ctx.strokeStyle = '#fff7ed';
+  ctx.lineWidth = 2;
+  ctx.stroke();
+
+  // HUD
   if (stepsEl) stepsEl.textContent = `Steps: ${game.steps}`;
   if (timerEl) timerEl.textContent = `Time: ${fmtTime(elapsed)}`;
+  if (zoneEl) zoneEl.textContent = `Zones active: ${zones.length}`;
 }
 
 function move(dir) {
@@ -103,5 +169,8 @@ function loop() {
   render();
   requestAnimationFrame(loop);
 }
+
+window.addEventListener('resize', () => { fitCanvas(); render(); });
+fitCanvas();
 render();
 loop();
