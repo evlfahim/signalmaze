@@ -84,3 +84,46 @@ test('blocked cells are inside block zones', () => {
     }
   }
 });
+
+import { step, DIRS } from '../src/engine.js';
+
+test('step moves player and increments steps', () => {
+  const g = createGame('2026-12-01', { size: 15 });
+  const start = { ...g.player };
+  const res = step(g, 'e', 0);
+  // either moved or blocked by wall; if moved, position changed
+  if (res.moved) {
+    assert.equal(g.player.x, start.x + 1);
+    assert.equal(g.steps, 1);
+  } else {
+    assert.ok(['wall', 'blocked'].includes(res.reason));
+  }
+});
+
+test('solution exists and is reachable via BFS path', () => {
+  const g = createGame('2026-12-01', { size: 15 });
+  const path = solvePath(g, 0);
+  assert.ok(path, 'expected a path');
+  const last = path[path.length - 1];
+  assert.equal(last.x, g.exit.x);
+  assert.equal(last.y, g.exit.y);
+  // walk the path with step()
+  const g2 = createGame('2026-12-01', { size: 15 });
+  for (let i = 1; i < path.length; i++) {
+    const dx = path[i].x - path[i - 1].x;
+    const dy = path[i].y - path[i - 1].y;
+    const dir = dx === 1 ? 'e' : dx === -1 ? 'w' : dy === 1 ? 's' : 'n';
+    const r = step(g2, dir, 0);
+    assert.ok(r.moved, `step ${i} failed: ${r.reason}`);
+  }
+  assert.equal(g2.player.x, g2.exit.x);
+  assert.equal(g2.player.y, g2.exit.y);
+  assert.equal(g2.status, 'won');
+});
+
+test('step rejects invalid direction and finished game', () => {
+  const g = createGame('2026-12-01', { size: 15 });
+  assert.equal(step(g, 'x', 0).reason, 'bad-dir');
+  g.status = 'won';
+  assert.equal(step(g, 'e', 0).reason, 'finished');
+});

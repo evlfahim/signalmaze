@@ -70,9 +70,30 @@ export function createGame(seed, opts = {}) {
   };
 }
 
-export function step(game, dir) {
-  // movement implemented in step 4
-  return game;
+export const DIRS = {
+  n: { dx: 0, dy: -1, wall: 'n', opp: 's' },
+  e: { dx: 1, dy: 0, wall: 'e', opp: 'w' },
+  s: { dx: 0, dy: 1, wall: 's', opp: 'n' },
+  w: { dx: -1, dy: 0, wall: 'w', opp: 'e' },
+};
+
+export function step(game, dir, t = 0) {
+  if (game.status !== 'playing') return { moved: false, reason: 'finished' };
+  const d = DIRS[dir];
+  if (!d) return { moved: false, reason: 'bad-dir' };
+  const nx = game.player.x + d.dx;
+  const ny = game.player.y + d.dy;
+  if (nx < 0 || ny < 0 || nx >= game.size || ny >= game.size) return { moved: false, reason: 'bounds' };
+  if (blockedCells(game, t).has(nx + ',' + ny)) return { moved: false, reason: 'blocked' };
+  if (!wallOpen(game, game.player.x, game.player.y, d.wall, t)) return { moved: false, reason: 'wall' };
+  if (!wallOpen(game, nx, ny, d.opp, t)) return { moved: false, reason: 'wall' };
+  game.player.x = nx;
+  game.player.y = ny;
+  game.steps += 1;
+  if (!game.trail) game.trail = [{ x: 0, y: 0 }];
+  game.trail.push({ x: nx, y: ny });
+  if (nx === game.exit.x && ny === game.exit.y) game.status = 'won';
+  return { moved: true, x: nx, y: ny };
 }
 
 // --- Interference zones ---

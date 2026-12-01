@@ -28,7 +28,7 @@ Core logic (maze generation, interference, pathfinding) lives in a dependency-fr
 - [x] 1. Set up project: mkdir signalmaze, add package.json, index.html, src/engine.js, src/main.js, tests/ with a tiny test runner (node --test)
 - [x] 2. Implement seeded RNG (mulberry32) and maze generation (recursive backtracker) in engine.js; test that same seed yields identical maze
 - [x] 3. Implement interference zones: seeded placement of zones that block/shift walls on a timer; test that interference changes the solvable path
-- [ ] 4. Implement BFS pathfinding and player movement (arrow keys/WASD/touch swipe); test that a solution exists and is reachable
+- [x] 4. Implement BFS pathfinding and player movement (arrow keys/WASD/touch swipe); test that a solution exists and is reachable
 - [ ] 5. Build canvas renderer: walls, interference zones, player, trail, exit; render daily seed and timer
 - [ ] 6. Add daily seed logic: seed from date string by default, allow ?seed= override; test that today's seed is stable
 - [ ] 7. Add scoring: steps, timer, best time in localStorage, win state with confetti/overlay
